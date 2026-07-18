@@ -1,0 +1,46 @@
+[
+  {
+    "title": "XORAXI",
+    "subtitle": "Interactive AI Platform",
+    "description": "A premium futuristic platform integrating multi-agent neural pipelines, real-time procedural 3D elements, and low-latency webcam hand tracking systems for spatial computing workspaces.",
+    "image": "/projects/xoraxi.png",
+    "website": "https://xoraxi.com",
+    "github": "https://github.com/xoraxi/platform",
+    "technologies": ["Next.js 15", "Three.js", "TypeScript", "TailwindCSS"],
+    "category": "AI Ecosystem",
+    "year": "2026"
+  },
+  {
+    "title": "U.L.T.R.O.N.",
+    "subtitle": "WebGL Orb Workspace",
+    "description": "An interactive WebGL workstation that maps high-frequency mathematical coordinate systems onto 3D concentric wireframes with custom bloom, aberration, and coordinate telemetry HUDs.",
+    "image": "/projects/ultron.png",
+    "website": "https://ultron.xoraxi.com",
+    "github": "https://github.com/xoraxi/ultron",
+    "technologies": ["Three.js", "MediaPipe Tasks", "TypeScript", "PostCSS"],
+    "category": "WebGL Graphics",
+    "year": "2026"
+  },
+  {
+    "title": "NEURAL FLOW",
+    "subtitle": "Predictive Analytics Dashboard",
+    "description": "A high-performance dashboard that streams predictive dataset matrix vectors, visualizing real-time neural pipeline workloads, training throughput, and low-latency model inference rates.",
+    "image": "/projects/neural-flow.png",
+    "website": "https://flow.xoraxi.com",
+    "github": "https://github.com/xoraxi/neural-flow",
+    "technologies": ["Next.js", "Zustand", "Framer Motion", "Recharts"],
+    "category": "Data Visuals",
+    "year": "2025"
+  },
+  {
+    "title": "SPATIAL HUB",
+    "subtitle": "Spatial Workspace Simulator",
+    "description": "A simulation grid exploring human-computer synthesis, bypassing keypress bottlenecks by translating fingertip vectors and pinches into absolute virtual workspace operations.",
+    "image": "/projects/spatial-hub.png",
+    "website": "",
+    "github": "https://github.com/xoraxi/spatial-hub",
+    "technologies": ["React 19", "WebXR", "GLSL Shaders", "EMA Filter"],
+    "category": "Interface Design",
+    "year": "2026"
+  }
+]
