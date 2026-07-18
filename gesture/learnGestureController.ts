@@ -35,7 +35,6 @@ export class LearnGestureController {
   private currentCursorX = 0.5;
   private currentCursorY = 0.5;
 
-  // Hysteresis counts to prevent noisy state toggles
   private twoFingerCount = 0;
   private fiveFingerCount = 0;
   private isCurrentlyExpanded = false;
@@ -144,28 +143,16 @@ export class LearnGestureController {
 
     const gesture = classifyFingers(lm);
 
-    // One finger: Swipe left/right recognition
+    // One finger: Move to next project directly when raised
     if (gesture === "one_finger") {
-      const currentPalmX = 1 - lm[9].x; // Mirrored Middle MCP
-      if (this.prevPalmX !== null && this.state === "tracking") {
-        const deltaX = currentPalmX - this.prevPalmX;
-        const speed = deltaX * 100;
-
-        if (speed > 10) {
-          // Swipe Right -> Previous slide
-          this.state = "swipe_right";
-          this.callbacks.onSwipeRight();
-          this.triggerCooldown(1000); // 1s transition cooldown
-        } else if (speed < -10) {
-          // Swipe Left -> Next slide
-          this.state = "swipe_left";
-          this.callbacks.onSwipeLeft();
-          this.triggerCooldown(1000);
-        }
+      if (!this.oneFingerTriggered && this.state === "tracking") {
+        this.state = "swipe_left";
+        this.oneFingerTriggered = true;
+        this.callbacks.onSwipeLeft();
+        this.triggerCooldown(1500); // 1.5s slide transition cooldown
       }
-      this.prevPalmX = currentPalmX;
     } else {
-      this.prevPalmX = null;
+      this.oneFingerTriggered = false;
     }
 
     // Two fingers: Toggle Expanded Focus mode
