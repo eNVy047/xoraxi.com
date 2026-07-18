@@ -78,15 +78,24 @@ export const TitleSection: React.FC = () => {
       </AnimatePresence>
 
       {/* Button */}
-      <Button
+      <motion.button
         id="cta-learn-more"
-        variant="glass"
         onClick={() => router.push('/learn')}
-        ariaLabel="Learn More about XORAXI"
-        className="px-8 py-3.5 border border-white/10 hover:border-accent-orange hover:shadow-[0_0_20px_rgba(255,100,30,0.25)] transition-all duration-300"
+        aria-label="Start Explore XORAXI"
+        whileHover={{ scale: 1.02 }}
+        whileTap={{ scale: 0.98 }}
+        className="group relative inline-flex items-center justify-center px-8 py-3.5 bg-white/5 backdrop-blur-md text-white border border-white/10 hover:border-accent-orange/80 hover:shadow-[0_0_20px_rgba(255,100,30,0.25)] transition-all duration-300 font-mono text-[10px] uppercase tracking-widest outline-none cursor-pointer"
+        style={{
+          clipPath: 'polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%)',
+        }}
       >
-        Learn More
-      </Button>
+        <span className="flex items-center gap-3">
+          <span>Start Explore</span>
+          <svg className="w-8 h-3 text-white/80 group-hover:text-accent-orange transition-all duration-300 transform group-hover:translate-x-1" viewBox="0 0 32 12" fill="none" stroke="currentColor">
+            <path d="M0 6h28M23 1l5 5-5 5" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      </motion.button>
     </div>
   );
 };

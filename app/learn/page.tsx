@@ -4,27 +4,44 @@ import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, ChevronLeft, ChevronRight, Hand, ExternalLink, Cpu } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Hand, ExternalLink, X } from 'lucide-react';
 import projectsData from '@/data/projects.json';
 import Button from '@/components/ui/Button';
 import { LearnGestureController } from '@/gesture/learnGestureController';
+import { type LearnTelemetry } from '@/gesture/learnGestureState';
 
 export default function LearnPage() {
   const [activeProject, setActiveProject] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [gestureActive, setGestureActive] = useState(false);
-  const [handsCount, setHandsCount] = useState(0);
-  const [isHandDetected, setIsHandDetected] = useState(false);
   const [cameraLoading, setCameraLoading] = useState(false);
 
+  // Expanded Image Focus state
+  const [isImageExpanded, setIsImageExpanded] = useState(false);
+  const [isTutorialOpen, setIsTutorialOpen] = useState(false);
+
+  // Five-finger website trigger overlay state
+  const [openingWebsiteUrl, setOpeningWebsiteUrl] = useState<string | null>(null);
+
+  // Telemetry feedback
+  const [telemetry, setTelemetry] = useState<LearnTelemetry>({
+    handsDetected: 0,
+    activeState: 'idle',
+    detectedGesture: 'none',
+    confidence: 0,
+    cursorX: 0.5,
+    cursorY: 0.5,
+  });
+
   const videoRef = useRef<HTMLVideoElement>(null);
+  const overlayRef = useRef<HTMLCanvasElement>(null);
   const controllerRef = useRef<LearnGestureController | null>(null);
   const touchStartX = useRef<number | null>(null);
 
   const projects = projectsData;
   const project = projects[activeProject];
 
-  // Remember active slide in session storage
+  // Load project index from session storage
   useEffect(() => {
     const saved = sessionStorage.getItem('xoraxi_learn_project');
     if (saved) {
@@ -44,18 +61,22 @@ export default function LearnPage() {
     setTimeout(() => setIsTransitioning(false), 550);
   };
 
-  // Keyboard navigation shortcuts
+  // Keyboard navigation shortcuts (Left, Right, ESC)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') {
         handleProjectChange(activeProject + 1);
       } else if (e.key === 'ArrowLeft') {
         handleProjectChange(activeProject - 1);
+      } else if (e.key === 'Escape') {
+        setIsImageExpanded(false);
+        setOpeningWebsiteUrl(null);
+        setIsTutorialOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeProject]);
+  }, [activeProject, isImageExpanded]);
 
   // Touch Swipe for mobile viewports
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -65,42 +86,59 @@ export default function LearnPage() {
   const handleTouchEnd = (e: React.TouchEvent) => {
     if (touchStartX.current === null) return;
     const deltaX = e.changedTouches[0].clientX - touchStartX.current;
-
+    
     if (deltaX > 50) {
-      // Swipe right -> prev project
       handleProjectChange(activeProject - 1);
     } else if (deltaX < -50) {
-      // Swipe left -> next project
       handleProjectChange(activeProject + 1);
     }
     touchStartX.current = null;
   };
 
-  // Toggle dynamic webcam gesture controller
+  // Start gesture controller engine
   const handleGestureToggle = async () => {
     if (gestureActive) {
       controllerRef.current?.stop();
       controllerRef.current = null;
       setGestureActive(false);
-      setHandsCount(0);
-      setIsHandDetected(false);
+      setTelemetry({
+        handsDetected: 0,
+        activeState: 'idle',
+        detectedGesture: 'none',
+        confidence: 0,
+        cursorX: 0.5,
+        cursorY: 0.5,
+      });
       return;
     }
 
     setCameraLoading(true);
     const video = videoRef.current;
-    if (!video) return;
+    const overlay = overlayRef.current;
+    if (!video || !overlay) return;
 
-    const controller = new LearnGestureController(video, {
+    const controller = new LearnGestureController(video, overlay, {
       onSwipeLeft: () => {
         handleProjectChange(activeProject + 1);
       },
       onSwipeRight: () => {
         handleProjectChange(activeProject - 1);
       },
-      onStatus: (hands, detected) => {
-        setHandsCount(hands);
-        setIsHandDetected(detected);
+      onImageFocusToggle: (expand) => {
+        setIsImageExpanded(expand);
+      },
+      onOpenWebsite: () => {
+        const url = projects[activeProject].website;
+        if (url) {
+          setOpeningWebsiteUrl(url);
+          setTimeout(() => {
+            window.open(url, '_blank');
+            setOpeningWebsiteUrl(null);
+          }, 2000);
+        }
+      },
+      onTelemetry: (t) => {
+        setTelemetry(t);
       },
     });
 
@@ -134,6 +172,8 @@ export default function LearnPage() {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
+
+
       {/* Subtle background ambient glows and grid lines */}
       <div className="absolute inset-0 bg-radial-gradient from-accent-orange/5 via-transparent to-transparent pointer-events-none z-0" />
       <div className="absolute inset-0 noise-overlay opacity-[0.03] z-0" />
@@ -166,14 +206,22 @@ export default function LearnPage() {
         <nav className="glass-panel py-2 px-6 rounded-full border border-white/5 bg-white/5 flex items-center gap-6 text-[10px] font-mono tracking-widest uppercase">
           <Link href="/" className="text-text-secondary hover:text-white transition-colors">Workspace</Link>
           <span className="text-accent-orange font-semibold">Projects</span>
-          <Link href="/learn" className="text-text-secondary hover:text-white transition-colors">Learn</Link>
+          <button
+            onClick={() => setIsTutorialOpen(true)}
+            className="text-text-secondary hover:text-white transition-colors cursor-pointer uppercase outline-none"
+          >
+            Learn
+          </button>
           <span className="text-white/20">|</span>
           <span className="text-text-secondary">v1.2.0</span>
         </nav>
 
         {/* Brand logo */}
         <div className="flex items-center gap-1.5">
-          <Cpu className="w-4 h-4 text-accent-orange" />
+          <svg className="w-4 h-4 text-accent-orange" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <rect x={4} y={4} width={16} height={16} rx={2} />
+            <path d="M9 9h6v6H9zM9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3" />
+          </svg>
           <span className="font-serif text-sm tracking-widest uppercase font-light">
             XORAXI
           </span>
@@ -182,7 +230,7 @@ export default function LearnPage() {
 
       {/* Main Two-Column Slide presentation */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 my-auto items-center relative z-20 w-full max-w-7xl mx-auto min-h-[60vh] lg:min-h-[50vh]">
-
+        
         {/* LEFT: Project info parameters (Col 1-5) */}
         <div className="lg:col-span-5 flex flex-col items-start justify-center h-full min-h-[300px]">
           <AnimatePresence mode="wait">
@@ -263,6 +311,7 @@ export default function LearnPage() {
           <AnimatePresence mode="wait">
             <motion.div
               key={activeProject}
+              onClick={() => setIsImageExpanded(true)}
               initial={{ opacity: 0, scale: 0.95, filter: 'blur(8px)' }}
               animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
               exit={{ opacity: 0, scale: 0.95, filter: 'blur(8px)' }}
@@ -288,8 +337,8 @@ export default function LearnPage() {
 
       {/* Bottom Navigation */}
       <footer className="relative z-30 flex flex-col sm:flex-row items-center justify-between w-full pt-4 border-t border-white/5">
-        <div className="text-[10px] font-mono text-text-secondary mb-2 sm:mb-0">
-          SELECTIVE SHOWCASE
+        <div className="text-[10px] font-mono text-text-secondary mb-2 sm:mb-0 uppercase">
+          {gestureActive && telemetry.handsDetected > 0 ? `STATE: ${telemetry.activeState}` : 'SELECTIVE SHOWCASE'}
         </div>
 
         {/* Counter & Arrow Nav Controls */}
@@ -302,7 +351,7 @@ export default function LearnPage() {
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-
+          
           <div className="flex items-center gap-2 text-sm font-mono tracking-widest">
             <span className="text-white font-bold text-base">
               {String(activeProject + 1).padStart(2, '0')}
@@ -327,6 +376,142 @@ export default function LearnPage() {
         <div className="w-24 hidden sm:block" />
       </footer>
 
+      {/* Two-finger Expanded fullscreen Image Focus Gallery viewer */}
+      <AnimatePresence>
+        {isImageExpanded && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[500] bg-black/85 backdrop-blur-md flex items-center justify-center p-6 md:p-12"
+            onClick={() => setIsImageExpanded(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 15 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 15 }}
+              className="relative max-w-5xl w-full aspect-video rounded-2xl overflow-hidden border border-white/15 shadow-2xl glass-panel"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Image
+                src={project.image}
+                fill
+                alt={`${project.title} screenshot`}
+                sizes="(max-width: 1200px) 100vw, 1200px"
+                className="object-contain bg-black/40"
+              />
+              
+              <button
+                onClick={() => setIsImageExpanded(false)}
+                className="absolute top-4 right-4 z-50 w-10 h-10 rounded-full bg-black/50 border border-white/10 hover:border-accent-orange/40 text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Five-finger Open Website Confirmation Screen overlay */}
+      <AnimatePresence>
+        {openingWebsiteUrl && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[600] bg-black/90 backdrop-blur-lg flex flex-col items-center justify-center gap-6"
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 10 }}
+              animate={{ scale: 1, y: 0 }}
+              className="glass-panel p-8 md:p-12 text-center max-w-sm w-full flex flex-col items-center gap-4"
+            >
+              <span className="text-xs font-mono tracking-widest text-accent-orange uppercase font-bold animate-pulse">
+                REDIRECT TRIGGERED
+              </span>
+              <h2 className="text-xl font-serif text-white font-light">
+                Opening Website...
+              </h2>
+              <p className="text-text-secondary text-xs leading-relaxed max-w-xs font-mono">
+                {openingWebsiteUrl}
+              </p>
+              <div className="w-12 h-1 bg-accent-orange rounded animate-ping mt-4" />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Hand Gesture Control Tutorial Modal */}
+      <AnimatePresence>
+        {isTutorialOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[700] bg-black/90 backdrop-blur-md flex items-center justify-center p-6"
+            onClick={() => setIsTutorialOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 15 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 15 }}
+              className="relative max-w-md w-full glass-panel p-8 border border-white/15 shadow-2xl flex flex-col gap-6 text-center"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex flex-col items-center gap-2">
+                <Hand className="w-10 h-10 text-accent-orange animate-pulse" />
+                <span className="text-[10px] font-mono tracking-widest text-accent-orange uppercase font-bold">
+                  Workspace Telemetry
+                </span>
+                <h2 className="text-2xl font-serif text-white font-light tracking-wide">
+                  Gesture Controls
+                </h2>
+              </div>
+
+              <div className="flex flex-col gap-4 text-left font-mono text-xs text-text-secondary border-t border-b border-white/5 py-4 my-2">
+                <div className="flex items-start gap-3">
+                  <span className="text-white font-bold min-w-[20px]">1.</span>
+                  <div>
+                    <span className="text-white font-semibold block mb-0.5">ONE FINGER (INDEX OUT)</span>
+                    <span>Point index finger to navigate slide deck and advance to the next project.</span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="text-white font-bold min-w-[20px]">2.</span>
+                  <div>
+                    <span className="text-white font-semibold block mb-0.5">TWO FINGERS (INDEX+MIDDLE)</span>
+                    <span>Hold two fingers up to toggle the premium fullscreen image focus gallery.</span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="text-white font-bold min-w-[20px]">3.</span>
+                  <div>
+                    <span className="text-white font-semibold block mb-0.5">FIVE FINGERS (OPEN PALM)</span>
+                    <span>Open palm (all fingers extended) to confirm and open current project's site.</span>
+                  </div>
+                </div>
+              </div>
+
+              <Button
+                id="close-tutorial"
+                variant="primary"
+                onClick={() => setIsTutorialOpen(false)}
+                className="w-full py-2.5 text-xs"
+              >
+                Start Exploring
+              </Button>
+
+              <button
+                onClick={() => setIsTutorialOpen(false)}
+                className="absolute top-4 right-4 z-50 w-8 h-8 rounded-full bg-black/50 border border-white/10 hover:border-accent-orange/40 text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-all cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Bottom-Right Consolidated Gesture Control Panel */}
       <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3 max-w-[200px] w-full">
         {/* Picture-in-Picture camera preview overlay */}
@@ -339,8 +524,21 @@ export default function LearnPage() {
             playsInline
             className="camera-video opacity-55"
           />
-          <div className="camera-status">
-            {isHandDetected ? 'HAND TRACKING ACTIVE' : 'SHOW PALM'}
+          <canvas
+            ref={overlayRef}
+            width={200}
+            height={150}
+            className="camera-overlay absolute inset-0 w-full h-full pointer-events-none z-10"
+          />
+          <div className="camera-status flex flex-col gap-1 text-[8px] font-mono p-2 bg-black/75">
+            <div className="flex justify-between">
+              <span>DETECTED:</span>
+              <span className="text-accent-orange font-bold uppercase">{telemetry.detectedGesture}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>CONFIDENCE:</span>
+              <span>{(telemetry.confidence * 100).toFixed(0)}%</span>
+            </div>
           </div>
         </div>
 

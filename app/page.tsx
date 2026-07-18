@@ -11,6 +11,7 @@ import { Cpu, AlertCircle } from 'lucide-react';
 export default function Home() {
   const { loadingState, setLoadingState } = useUiStore();
   const [loadPercent, setLoadPercent] = useState(0);
+  const [isContactHovered, setIsContactHovered] = useState(false);
 
   // Cinematic preloader simulation
   useEffect(() => {
@@ -33,7 +34,7 @@ export default function Home() {
     <main className="relative min-h-screen text-white overflow-hidden flex flex-col font-sans">
       {/* Background with Three.js Orb canvas and overlay filters (z-0, z-10) */}
       <FuturisticBg />
-      
+
       {/* Thin futuristic alignment grid lines (from design layout reference) */}
       <div className="grid-lines">
         <div className="grid-line" />
@@ -63,7 +64,7 @@ export default function Home() {
               >
                 SYSTEM ONLINE
               </motion.span>
-              
+
               <motion.h2
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -92,7 +93,7 @@ export default function Home() {
       {/* Main Layout (z-20/z-30) */}
       {loadingState === 'ready' && (
         <div className="relative z-20 flex flex-col min-h-screen justify-between p-6 md:p-12">
-          
+
           {/* Header */}
           <header className="flex items-center justify-between w-full relative z-30">
             {/* Logo */}
@@ -102,14 +103,56 @@ export default function Home() {
                 XORAXI
               </span>
             </div>
-            
-            {/* Top Right is kept empty to preserve layout stability */}
-            <div className="w-32 h-10" />
+
+            {/* Top Right Contact Button */}
+            <div className="relative">
+              <motion.button
+                id="contact-button"
+                onClick={() => window.open('https://narayan.xoraxi.com', '_blank')}
+                onPointerEnter={() => setIsContactHovered(true)}
+                onPointerLeave={() => setIsContactHovered(false)}
+                aria-label="Contact Narayan"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="group relative inline-flex items-center justify-center px-6 py-2.5 bg-white/5 backdrop-blur-md text-white border border-white/10 hover:border-accent-orange/80 hover:shadow-[0_0_20px_rgba(255,100,30,0.25)] transition-all duration-300 font-mono text-[9px] uppercase tracking-widest outline-none cursor-pointer"
+                style={{
+                  clipPath: 'polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)',
+                }}
+              >
+                Contact
+              </motion.button>
+
+              {/* Glassmorphic hover popup info box */}
+              <AnimatePresence>
+                {isContactHovered && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, x: -20 }}
+                    animate={{ opacity: 1, scale: 1, x: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, x: -20 }}
+                    transition={{ duration: 0.2 }}
+                    className="absolute top-1/2 -translate-y-1/2 right-[calc(100%+16px)] w-64 glass-panel p-4 border border-white/15 shadow-2xl text-[10px] font-mono text-text-secondary leading-relaxed z-[100] text-left"
+                  >
+                    <span className="text-white block font-bold mb-1 uppercase text-[8px] tracking-widest text-accent-orange">
+                      System Notice
+                    </span>
+                    narayan&apos;s playground is{' '}
+                    <a href="https://xoraxi.com" target="_blank" rel="noopener noreferrer" className="text-white hover:text-accent-orange underline">
+                      xoraxi.com
+                    </a>
+                    . here, in this website, all the builds of narayan will be here.{' '}
+                    <a href="https://narayan.xoraxi.com/" target="_blank" rel="noopener noreferrer" className="text-white hover:text-accent-orange underline">
+                      https://narayan.xoraxi.com/
+                    </a>{' '}
+                    is here.
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </header>
 
           {/* Three-column content grid */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 my-auto w-full items-center">
-            
+
             {/* Left side panel (Col 1-4) */}
             <section className="lg:col-span-4 flex flex-col justify-center order-2 lg:order-1 relative z-30">
               <TitleSection />
